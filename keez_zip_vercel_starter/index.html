@@ -509,6 +509,34 @@ footer {
   .camera-layout { grid-template-columns:minmax(0,440px) minmax(210px,250px); }
 }
 
+/* PORTRAIT HOME LAYOUT: keep artwork and entry buttons separated */
+@media (orientation:portrait) and (max-width:1100px) {
+  main#home {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-content:start;
+    justify-items:center;
+    gap:clamp(14px,2.5svh,24px);
+    padding:clamp(18px,3svh,30px) 0 26px;
+  }
+  main#home > .art {
+    width:min(100%,430px);
+    min-height:0;
+    height:clamp(150px,24svh,250px);
+    aspect-ratio:auto;
+  }
+  main#home > section {
+    width:min(100%,520px);
+    min-width:0;
+    text-align:center;
+  }
+  main#home .copy { margin-bottom:12px; }
+  main#home h1 { font-size:clamp(36px,7vw,58px); margin-bottom:14px; }
+  main#home .desc { margin-bottom:18px; }
+  main#home .start { margin-left:auto; margin-right:auto; }
+  main#home #start-ar { margin-top:10px !important; }
+}
+
 /* MOBILE */
 
 @media(max-width:760px) {
@@ -888,17 +916,20 @@ function drawFaceDecoration(ctx, landmarks, w, h, filter) {
   if (filter === 'rudolph') {
     // Anchor antlers at the temples (not cheekbones), and place the red nose
     // directly over the nose tip landmark rather than below it toward the mouth.
-    const templeL=point(127), templeR=point(356);
+    // Raise antler roots from ear/temple height to the upper sides of the head.
+    const templeL=point(234), templeR=point(454);
     ctx.fillStyle='#6b3b24'; ctx.strokeStyle='#6b3b24';
     ctx.lineWidth=Math.max(5,faceW*.045); ctx.lineCap='round';
     for (const [p,dir] of [[templeL,-1],[templeR,1]]) {
-      const baseY=p.y-faceH*.10;
+      const baseX=p.x-dir*faceW*.06;
+      const baseY=p.y-faceH*.27;
+      const forkY=baseY-faceH*.23;
       ctx.beginPath();
-      ctx.moveTo(p.x,p.y);
-      ctx.lineTo(p.x+dir*faceW*.05,baseY-faceH*.22);
-      ctx.lineTo(p.x+dir*faceW*.20,baseY-faceH*.34);
-      ctx.moveTo(p.x+dir*faceW*.05,baseY-faceH*.22);
-      ctx.lineTo(p.x-dir*faceW*.08,baseY-faceH*.38);
+      ctx.moveTo(baseX,p.y-faceH*.10);
+      ctx.lineTo(baseX+dir*faceW*.04,forkY);
+      ctx.lineTo(baseX+dir*faceW*.20,forkY-faceH*.16);
+      ctx.moveTo(baseX+dir*faceW*.04,forkY);
+      ctx.lineTo(baseX-dir*faceW*.08,forkY-faceH*.22);
       ctx.stroke();
     }
     ctx.fillStyle='#e52338'; ctx.beginPath();
@@ -907,9 +938,9 @@ function drawFaceDecoration(ctx, landmarks, w, h, filter) {
   }
   if (filter === 'tree') {
     ctx.fillStyle='#176b43'; ctx.strokeStyle='#d8b76a'; ctx.lineWidth=4;
-    ctx.beginPath(); ctx.moveTo(cx,topY-faceH*.55); ctx.lineTo(cx-faceW*.62,topY+faceH*.42); ctx.lineTo(cx+faceW*.62,topY+faceH*.42); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#f5d66b'; ctx.beginPath(); ctx.arc(cx,topY-faceH*.52,faceW*.09,0,Math.PI*2); ctx.fill();
-    for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#e8d18a':'#e74a55';ctx.beginPath();ctx.arc(cx+(j-2)*faceW*.18,topY+faceH*(.05+(j%2)*.18),faceW*.035,0,Math.PI*2);ctx.fill();}
+    ctx.beginPath(); ctx.moveTo(cx,topY-faceH*1.02); ctx.lineTo(cx-faceW*.62,topY+faceH*.18); ctx.lineTo(cx+faceW*.62,topY+faceH*.18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#f5d66b'; ctx.beginPath(); ctx.arc(cx,topY-faceH*.98,faceW*.09,0,Math.PI*2); ctx.fill();
+    for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#e8d18a':'#e74a55';ctx.beginPath();ctx.arc(cx+(j-2)*faceW*.18,topY-faceH*.12+faceH*(.05+(j%2)*.18),faceW*.035,0,Math.PI*2);ctx.fill();}
   }
   ctx.restore();
 }
