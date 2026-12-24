@@ -1,3 +1,4 @@
+```
 <!doctype html>
 <html lang="ko">
 <head>
@@ -356,18 +357,9 @@ footer {
   inset:0;
   width:100%;
   height:100%;
-  object-fit:cover;
-  transform:scaleX(-1) scale(var(--camera-zoom, 1));
+  object-fit:contain;
+  transform:translate(var(--pan-x, 0%), var(--pan-y, 0%)) scaleX(-1) scale(var(--camera-zoom, 1));
   transform-origin:center center;
-}
-
-#frame-overlay {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:fill;
-  pointer-events:none;
 }
 
 #photo-canvas { display:none; }
@@ -760,13 +752,11 @@ const zoomOutButton = document.getElementById('zoom-out');
 
 function setCameraZoom(value) {
   cameraZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(value * 10) / 10));
-
-  // 1.0x 미만에서는 영상 전체를 보여주도록 contain으로 전환해
-  // 줌아웃 시 좌우가 잘리지 않게 한다. 1.0x 이상은 기존 cover 유지.
-  video.style.objectFit = cameraZoom < 1 ? 'contain' : 'cover';
+  video.style.objectFit = 'contain';
   video.style.setProperty('--camera-zoom', cameraZoom);
-  video.style.transform = `translate(${panX}px, ${panY}px) scaleX(-1) scale(${cameraZoom})`;
-
+  video.style.setProperty('--pan-x', panX);
+  video.style.setProperty('--pan-y', panY);
+  video.style.transform = `translate(${panX}%, ${panY}%) scaleX(-1) scale(${cameraZoom})`;
   zoomValue.textContent = cameraZoom.toFixed(1) + 'x';
   zoomInButton.disabled = cameraZoom >= MAX_ZOOM;
   zoomOutButton.disabled = cameraZoom <= MIN_ZOOM;
@@ -776,14 +766,15 @@ zoomOutButton.addEventListener('click', () => setCameraZoom(cameraZoom - ZOOM_ST
 document.getElementById('zoom-reset').addEventListener('click', () => {
   panX = 0; panY = 0; setCameraZoom(1);
 });
-function updateCameraPosition() {
-  video.style.transform = `translate(${panX}px, ${panY}px) scaleX(-1) scale(${cameraZoom})`;
+function moveCamera(dx, dy) {
+  panX = Math.max(-45, Math.min(45, panX + dx));
+  panY = Math.max(-45, Math.min(45, panY + dy));
+  setCameraZoom(cameraZoom);
 }
-const PAN_STEP = 20;
-document.getElementById('pan-up').addEventListener('click', () => { panY -= PAN_STEP; updateCameraPosition(); });
-document.getElementById('pan-down').addEventListener('click', () => { panY += PAN_STEP; updateCameraPosition(); });
-document.getElementById('pan-left').addEventListener('click', () => { panX -= PAN_STEP; updateCameraPosition(); });
-document.getElementById('pan-right').addEventListener('click', () => { panX += PAN_STEP; updateCameraPosition(); });
+document.getElementById('pan-up').addEventListener('click', () => moveCamera(0, -5));
+document.getElementById('pan-down').addEventListener('click', () => moveCamera(0, 5));
+document.getElementById('pan-left').addEventListener('click', () => moveCamera(-5, 0));
+document.getElementById('pan-right').addEventListener('click', () => moveCamera(5, 0));
 setCameraZoom(1);
 
 // SCREEN CONTROL
@@ -878,13 +869,10 @@ async function startCamera() {
       await navigator.mediaDevices.getUserMedia({
         audio:false,
         video:{
-          facingMode:{ ideal:'user' },
-          // Landscape-oriented request: helps iPad provide the wider sensor view.
-          // The portrait photo frame remains unchanged; the full camera image is
-          // fitted inside it when zoom is below 1x.
-          width:{ ideal:1280 },
-          height:{ ideal:720 },
-          aspectRatio:{ ideal:16/9 }
+          facingMode:{ideal:'user'},
+          width:{ideal:1920},
+          height:{ideal:1080},
+          aspectRatio:{ideal:16/9}
         }
       });
 
@@ -1010,43 +998,26 @@ async function capturePhoto() {
     return;
   }
 
-  // 프레임 원본 비율을 결과 사진의 기준으로 사용
-  // 기기마다 카메라 영상 비율이 달라도 사진 영역을 꽉 채우고
-  // 남는 부분은 중앙 기준으로 잘라내어 검은 여백과 늘어짐 방지
+  // 최종 포토카드는 세로 프레임 비율을 유지한다.
+  // 와이드 카메라 영상은 contain으로 배치해 원본 화각 전체를 보존한다.
   const width = frameImage.naturalWidth || 1100;
   const height = frameImage.naturalHeight || 1700;
-
   canvas.width = width;
   canvas.height = height;
-
   const ctx = canvas.getContext('2d');
-
   const videoWidth = video.videoWidth;
   const videoHeight = video.videoHeight;
+  const fitScale = Math.min(width / videoWidth, height / videoHeight);
+  const drawWidth = videoWidth * fitScale;
+  const drawHeight = videoHeight * fitScale;
 
-  // 줌아웃(1.0x 미만)은 contain 기준으로 원본 영상 전체를 표시하고,
-  // 기본/확대(1.0x 이상)는 cover 기준으로 프레임을 꽉 채운다.
-  const baseScale = cameraZoom < 1
-    ? Math.min(width / videoWidth, height / videoHeight)
-    : Math.max(width / videoWidth, height / videoHeight);
-  const drawWidth = videoWidth * baseScale * cameraZoom;
-  const drawHeight = videoHeight * baseScale * cameraZoom;
-  // Convert preview pan (CSS pixels) to output-canvas pixels.
-  const stageRect = document.querySelector('.camera-stage').getBoundingClientRect();
-  const panScaleX = stageRect.width ? width / stageRect.width : 1;
-  const panScaleY = stageRect.height ? height / stageRect.height : 1;
-  const drawX = (width - drawWidth) / 2 - panX * panScaleX;
-  const drawY = (height - drawHeight) / 2 + panY * panScaleY;
-
-  // 줌아웃 시 생기는 여백은 어두운 배경으로 채운다.
+  // 여백은 프레임의 바탕색으로 채우고, 전체 카메라 화각을 중앙에 배치한다.
   ctx.fillStyle = '#21070d';
   ctx.fillRect(0, 0, width, height);
-
-  // 좌우 반전 셀카 + 화면 줌 배율 적용
   ctx.save();
-  ctx.translate(width, 0);
-  ctx.scale(-1, 1);
-  ctx.drawImage(video, drawX, drawY, drawWidth, drawHeight);
+  ctx.translate(width / 2 + (panX / 100) * width, height / 2 + (panY / 100) * height);
+  ctx.scale(-cameraZoom, cameraZoom);
+  ctx.drawImage(video, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
   ctx.restore();
 
   // 프레임을 사진 전체 크기에 맞춰 합성
@@ -1141,3 +1112,4 @@ window.addEventListener('pagehide', () => { stopCamera(); stopARCamera(); });
 
 </body>
 </html>
+```
