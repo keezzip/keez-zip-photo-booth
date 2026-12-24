@@ -496,6 +496,19 @@ footer {
   .camera-stage { width:min(100%, calc((100svh - 190px) * 11 / 17)); }
 }
 
+
+/* LIVE AR FACE TRACKING */
+#ar-screen .ar-layout { display:flex; flex-direction:column; align-items:center; gap:14px; }
+#ar-stage { width:min(100%,560px); aspect-ratio:16/9; position:relative; overflow:hidden; margin:0 auto; background:#21070d; }
+#ar-video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); }
+#ar-live-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.ar-filter.active { background:var(--cream); color:var(--wine); border-color:var(--gold); }
+.ar-tools { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+@media (orientation:landscape) and (min-width:761px) {
+  .camera-stage { width:min(100%,440px); }
+  .camera-layout { grid-template-columns:minmax(0,440px) minmax(210px,250px); }
+}
+
 /* MOBILE */
 
 @media(max-width:760px) {
@@ -732,7 +745,8 @@ footer {
 
 </div>
 
-<script>
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const home = document.getElementById('home');
 const frameScreen = document.getElementById('frame-screen');
 const cameraScreen = document.getElementById('camera-screen');
@@ -781,7 +795,7 @@ const zoomOutButton = document.getElementById('zoom-out');
 
 function setCameraZoom(value) {
   cameraZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(value * 10) / 10));
-  video.style.objectFit = 'contain';
+  video.style.objectFit = cameraZoom < 1 ? 'contain' : 'cover';
   video.style.setProperty('--camera-zoom', cameraZoom);
   video.style.setProperty('--pan-x', panX);
   video.style.setProperty('--pan-y', panY);
@@ -831,50 +845,127 @@ document.getElementById('back-home').addEventListener('click', () => {
   showScreen(home);
 });
 
-// AR MODE NAVIGATION + CAMERA PREVIEW
+// AR MODE: MediaPipe face landmark tracking (up to two faces)
+let faceLandmarker = null;
+let arAnimationId = 0;
+let arLastTime = -1;
+let arReady = false;
+
+async function loadFaceTracker() {
+  if (faceLandmarker) return faceLandmarker;
+  arStatus.textContent = '얼굴 인식 모델을 불러오고 있어요...';
+  const vision = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+  );
+  faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+      delegate: 'GPU'
+    },
+    runningMode: 'VIDEO',
+    numFaces: 2
+  });
+  return faceLandmarker;
+}
+
+function drawFaceDecoration(ctx, landmarks, w, h, filter) {
+  const point = (i) => ({x:landmarks[i].x*w, y:landmarks[i].y*h});
+  const forehead = point(10), chin = point(152), left = point(234), right = point(454), nose = point(1);
+  const faceW = Math.hypot(right.x-left.x, right.y-left.y);
+  const faceH = Math.hypot(chin.x-forehead.x, chin.y-forehead.y);
+  const cx = (left.x+right.x)/2;
+  const topY = forehead.y - faceH*0.16;
+  ctx.save();
+  ctx.lineJoin='round';
+  if (filter === 'santa') {
+    // Santa hat positioned from forehead width and angle
+    const angle = Math.atan2(right.y-left.y, right.x-left.x);
+    ctx.translate(cx, topY); ctx.rotate(angle);
+    ctx.fillStyle='#b91f35'; ctx.beginPath();
+    ctx.moveTo(-faceW*.58, faceH*.12); ctx.quadraticCurveTo(-faceW*.35,-faceH*.62,faceW*.42,-faceH*.62);
+    ctx.quadraticCurveTo(faceW*.55,-faceH*.2,faceW*.58,faceH*.12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff4e9'; ctx.lineWidth=faceW*.09; ctx.strokeStyle='#fff4e9'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(faceW*.43,-faceH*.58,faceW*.09,0,Math.PI*2); ctx.fill();
+    ctx.restore(); return;
+  }
+  if (filter === 'rudolph') {
+    ctx.fillStyle='#6b3b24'; ctx.strokeStyle='#6b3b24'; ctx.lineWidth=Math.max(5,faceW*.055);
+    for (const p of [left,right]) {
+      ctx.beginPath(); ctx.moveTo(p.x,p.y-faceH*.38);
+      ctx.quadraticCurveTo(p.x-faceW*.18,p.y-faceH*.8,p.x-faceW*.28,p.y-faceH*.78);
+      ctx.moveTo(p.x,p.y-faceH*.38); ctx.quadraticCurveTo(p.x+faceW*.15,p.y-faceH*.75,p.x+faceW*.22,p.y-faceH*.72); ctx.stroke();
+    }
+    ctx.fillStyle='#e52338'; ctx.beginPath(); ctx.arc(nose.x,nose.y+faceH*.12,faceW*.085,0,Math.PI*2); ctx.fill();
+    ctx.restore(); return;
+  }
+  if (filter === 'tree') {
+    ctx.fillStyle='#176b43'; ctx.strokeStyle='#d8b76a'; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.moveTo(cx,topY-faceH*.55); ctx.lineTo(cx-faceW*.62,topY+faceH*.42); ctx.lineTo(cx+faceW*.62,topY+faceH*.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#f5d66b'; ctx.beginPath(); ctx.arc(cx,topY-faceH*.52,faceW*.09,0,Math.PI*2); ctx.fill();
+    for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#e8d18a':'#e74a55';ctx.beginPath();ctx.arc(cx+(j-2)*faceW*.18,topY+faceH*(.05+(j%2)*.18),faceW*.035,0,Math.PI*2);ctx.fill();}
+  }
+  ctx.restore();
+}
+
+function renderARFrame() {
+  if (!arStream || arVideo.readyState < 2) { arAnimationId=requestAnimationFrame(renderARFrame); return; }
+  const w=arLiveCanvas.width=arVideo.videoWidth, h=arLiveCanvas.height=arVideo.videoHeight;
+  arLiveCtx.clearRect(0,0,w,h);
+  if (faceLandmarker && arFilter !== 'none' && arVideo.currentTime !== arLastTime) {
+    arLastTime=arVideo.currentTime;
+    try {
+      const result=faceLandmarker.detectForVideo(arVideo, performance.now());
+      for (const face of (result.faceLandmarks || [])) drawFaceDecoration(arLiveCtx,face,w,h,arFilter);
+      arStatus.textContent = result.faceLandmarks?.length ? `${result.faceLandmarks.length}명 얼굴 인식 중 · ${arFilter.toUpperCase()}` : '얼굴을 카메라 안에 맞춰주세요.';
+    } catch(e) { console.warn('AR frame error',e); }
+  }
+  arAnimationId=requestAnimationFrame(renderARFrame);
+}
+
 async function startARCamera() {
   stopARCamera();
-  arStatus.textContent = '전면카메라를 연결하고 있어요...';
+  arStatus.textContent='전면카메라를 연결하고 있어요...';
   try {
-    arStream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'user'}, width:{ideal:1280}, height:{ideal:720}}});
-    arVideo.srcObject = arStream;
+    arStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720}}});
+    arVideo.srcObject=arStream;
     await arVideo.play();
-    arStatus.textContent = '카메라 연결 완료! 얼굴 추적 필터는 다음 단계에서 연결할게요.';
-    drawARPreview();
-  } catch (error) {
+    arLiveCanvas.width=arVideo.videoWidth; arLiveCanvas.height=arVideo.videoHeight;
+    await loadFaceTracker();
+    arStatus.textContent='얼굴 인식 준비 완료! 소품을 선택해 주세요.';
+    cancelAnimationFrame(arAnimationId);
+    renderARFrame();
+  } catch(error) {
     console.error(error);
-    arStatus.textContent = '카메라를 열 수 없어요. Safari 카메라 권한을 확인해 주세요.';
+    arStatus.textContent='카메라 또는 얼굴 인식 모델을 불러오지 못했어요. 인터넷 연결과 카메라 권한을 확인해 주세요.';
   }
 }
 function stopARCamera() {
-  if (arStream) { arStream.getTracks().forEach(track => track.stop()); arStream = null; }
-  arVideo.srcObject = null;
+  cancelAnimationFrame(arAnimationId);
+  if(arStream){arStream.getTracks().forEach(track=>track.stop());arStream=null;}
+  arVideo.srcObject=null;
   arLiveCtx.clearRect(0,0,arLiveCanvas.width,arLiveCanvas.height);
 }
-function drawARPreview() {
-  if (!arStream || !arVideo.videoWidth) return;
-  const w = arLiveCanvas.width = arVideo.videoWidth;
-  const h = arLiveCanvas.height = arVideo.videoHeight;
-  arLiveCtx.clearRect(0,0,w,h);
-  // Placeholder visual decorations are intentionally not drawn as face-tracked AR.
-}
-document.getElementById('start-ar').addEventListener('click', async () => {
-  activeMode = 'ar';
-  showScreen(arScreen);
-  await startARCamera();
+document.getElementById('start-ar').addEventListener('click',async()=>{
+  activeMode='ar'; showScreen(arScreen); await startARCamera();
 });
-document.getElementById('ar-back').addEventListener('click', () => {
-  stopARCamera();
-  showScreen(home);
-});
-document.querySelectorAll('.ar-filter').forEach(button => button.addEventListener('click', () => {
-  arFilter = button.dataset.filter;
-  document.querySelectorAll('.ar-filter').forEach(item => item.classList.toggle('active', item === button));
-  arStatus.textContent = arFilter === 'none' ? '필터가 꺼졌어요.' : `${button.textContent} 선택됨 · 얼굴 추적 연결 전 테스트 화면`;
+document.getElementById('ar-back').addEventListener('click',()=>{stopARCamera();showScreen(home);});
+document.querySelectorAll('.ar-filter').forEach(button=>button.addEventListener('click',()=>{
+  arFilter=button.dataset.filter;
+  document.querySelectorAll('.ar-filter').forEach(item=>item.classList.toggle('active',item===button));
+  arStatus.textContent=arFilter==='none'?'필터가 꺼졌어요.':`${button.textContent} 선택됨`;
 }));
-document.getElementById('ar-capture').addEventListener('click', () => {
-  if (!arStream || !arVideo.videoWidth) { arStatus.textContent = '카메라가 아직 준비되지 않았어요.'; return; }
-  arStatus.textContent = '카메라 미리보기 연결 확인 완료. 얼굴 추적 합성 촬영은 아직 연결 전이에요.';
+document.getElementById('ar-capture').addEventListener('click',()=>{
+  if(!arStream||!arVideo.videoWidth){arStatus.textContent='카메라가 아직 준비되지 않았어요.';return;}
+  const out=document.createElement('canvas'); out.width=arVideo.videoWidth; out.height=arVideo.videoHeight;
+  const c=out.getContext('2d');
+  c.save(); c.translate(out.width,0); c.scale(-1,1); c.drawImage(arVideo,0,0,out.width,out.height); c.restore();
+  c.drawImage(arLiveCanvas,0,0,out.width,out.height);
+  out.toBlob(blob=>{
+    if(!blob){arStatus.textContent='사진을 저장하지 못했어요.';return;}
+    const url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download='KEEZ-ZIP-AR-PHOTO.png'; a.click(); URL.revokeObjectURL(url);
+    arStatus.textContent='AR 사진 저장 완료! ♡';
+  },'image/png');
 });
 
 // CAMERA
