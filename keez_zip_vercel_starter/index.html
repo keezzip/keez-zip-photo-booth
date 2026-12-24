@@ -483,9 +483,9 @@ footer {
 }
 
 @media (orientation:portrait) {
-  .camera-layout { display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .camera-layout { display:flex; flex-direction:column; align-items:center; gap:3px; }
   .camera-preview-column { width:min(100%,440px); }
-  .camera-side-controls { width:min(100%,440px); }
+  .camera-side-controls { width:min(100%,440px); margin-top:-8px; justify-content:flex-start; }
   .camera-side-controls .camera-controls { flex-direction:row; flex-wrap:wrap; }
   .camera-side-controls .camera-button, .camera-side-controls .back-button { width:auto; }
 }
@@ -867,7 +867,7 @@ async function loadFaceTracker() {
 
 function drawFaceDecoration(ctx, landmarks, w, h, filter) {
   const point = (i) => ({x:landmarks[i].x*w, y:landmarks[i].y*h});
-  const forehead = point(10), chin = point(152), left = point(234), right = point(454), nose = point(1);
+  const forehead = point(10), chin = point(152), left = point(234), right = point(454), nose = point(4);
   const faceW = Math.hypot(right.x-left.x, right.y-left.y);
   const faceH = Math.hypot(chin.x-forehead.x, chin.y-forehead.y);
   const cx = (left.x+right.x)/2;
@@ -886,13 +886,23 @@ function drawFaceDecoration(ctx, landmarks, w, h, filter) {
     ctx.restore(); return;
   }
   if (filter === 'rudolph') {
-    ctx.fillStyle='#6b3b24'; ctx.strokeStyle='#6b3b24'; ctx.lineWidth=Math.max(5,faceW*.055);
-    for (const p of [left,right]) {
-      ctx.beginPath(); ctx.moveTo(p.x,p.y-faceH*.38);
-      ctx.quadraticCurveTo(p.x-faceW*.18,p.y-faceH*.8,p.x-faceW*.28,p.y-faceH*.78);
-      ctx.moveTo(p.x,p.y-faceH*.38); ctx.quadraticCurveTo(p.x+faceW*.15,p.y-faceH*.75,p.x+faceW*.22,p.y-faceH*.72); ctx.stroke();
+    // Anchor antlers at the temples (not cheekbones), and place the red nose
+    // directly over the nose tip landmark rather than below it toward the mouth.
+    const templeL=point(127), templeR=point(356);
+    ctx.fillStyle='#6b3b24'; ctx.strokeStyle='#6b3b24';
+    ctx.lineWidth=Math.max(5,faceW*.045); ctx.lineCap='round';
+    for (const [p,dir] of [[templeL,-1],[templeR,1]]) {
+      const baseY=p.y-faceH*.10;
+      ctx.beginPath();
+      ctx.moveTo(p.x,p.y);
+      ctx.lineTo(p.x+dir*faceW*.05,baseY-faceH*.22);
+      ctx.lineTo(p.x+dir*faceW*.20,baseY-faceH*.34);
+      ctx.moveTo(p.x+dir*faceW*.05,baseY-faceH*.22);
+      ctx.lineTo(p.x-dir*faceW*.08,baseY-faceH*.38);
+      ctx.stroke();
     }
-    ctx.fillStyle='#e52338'; ctx.beginPath(); ctx.arc(nose.x,nose.y+faceH*.12,faceW*.085,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#e52338'; ctx.beginPath();
+    ctx.arc(nose.x,nose.y,faceW*.075,0,Math.PI*2); ctx.fill();
     ctx.restore(); return;
   }
   if (filter === 'tree') {
