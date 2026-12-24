@@ -1,8 +1,8 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#551522">
 <title>KEEZ ZIP — Photo Booth</title>
@@ -16,41 +16,37 @@
   --gold: #c9a77d;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html, body {
-  margin: 0;
-  min-height: 100%;
-  background: var(--wine);
-  color: var(--cream);
-}
+* { box-sizing: border-box; }
 
 body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--wine);
+  color: var(--cream);
   font-family: Georgia, "Times New Roman", serif;
   overflow-x: hidden;
 }
 
-body:before {
+body::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: .16;
+  opacity: .15;
   background-image:
     radial-gradient(#f6e6dc 1px, transparent 1.5px),
     radial-gradient(#c99b83 1px, transparent 1.5px);
   background-size: 71px 71px, 113px 113px;
-  background-position: 10px 20px, 42px 57px;
+  z-index: 0;
 }
 
 .page {
   position: relative;
+  z-index: 1;
   max-width: 1240px;
   min-height: 100svh;
   margin: auto;
-  padding: clamp(18px,3vw,38px) clamp(18px,5vw,70px) 22px;
+  padding: 25px clamp(18px,5vw,70px);
   display: flex;
   flex-direction: column;
 }
@@ -64,71 +60,64 @@ header {
 }
 
 .logo {
-  display: block;
-  width: min(360px,58vw);
+  width: min(260px, 55vw);
   height: auto;
   object-fit: contain;
 }
 
 .season {
-  font: 10px Arial,sans-serif;
-  letter-spacing: .24em;
-  color: #e5cfc5;
+  font: 10px Arial, sans-serif;
+  letter-spacing: .2em;
+  color: var(--rose);
   text-align: right;
 }
 
-main {
+button {
+  font-family: Arial, sans-serif;
+  cursor: pointer;
+}
+
+/* HOME */
+
+#home {
   flex: 1;
   display: grid;
-  grid-template-columns: 1.05fr .95fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: clamp(28px,6vw,88px);
-  padding: clamp(34px,7vh,82px) 0;
+  gap: 60px;
+  padding: 65px 0;
 }
 
 .art {
   position: relative;
-  min-height: 390px;
-  aspect-ratio: 1.08/1;
+  min-height: 380px;
+  aspect-ratio: 1.08;
   display: grid;
   place-items: center;
-  overflow: hidden;
   background: linear-gradient(145deg,#7b2639,#3a101b);
   border: 1px solid #d8b7ae66;
   box-shadow: 0 24px 70px #21070d55;
+  overflow: hidden;
 }
 
-.art:before {
+.art::before {
   content: "";
   position: absolute;
   inset: 14px;
   border: 1px solid #d9bda066;
 }
 
-.art:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 45%,transparent 25%,#26091277 100%);
-  pointer-events: none;
-}
-
 .stars {
   position: absolute;
   inset: 0;
   color: #e7c9a5;
+  font-size: 30px;
 }
 
-.star {
-  position: absolute;
-  font-size: clamp(20px,3vw,34px);
-  text-shadow: 0 0 18px #f6e8d5;
-}
-
-.s1 {top:12%;left:12%}
-.s2 {top:17%;right:13%}
-.s3 {bottom:14%;left:17%}
-.s4 {bottom:11%;right:15%}
+.s1 {position:absolute;top:12%;left:12%}
+.s2 {position:absolute;top:17%;right:13%}
+.s3 {position:absolute;bottom:14%;left:17%}
+.s4 {position:absolute;bottom:11%;right:15%}
 
 .present {
   position: relative;
@@ -140,224 +129,299 @@ main {
   transform: rotate(-4deg);
 }
 
-.present:before {
-  content: "";
-  position: absolute;
-  left: 42%;
-  top: 0;
-  width: 16%;
-  height: 100%;
-  background: linear-gradient(90deg,#b28b62,#f0d5a8,#a67b51);
+.present::before {
+  content:"";
+  position:absolute;
+  left:42%;
+  width:16%;
+  height:100%;
+  background:linear-gradient(90deg,#b28b62,#f0d5a8,#a67b51);
 }
 
-.present:after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 40%;
-  width: 100%;
-  height: 14%;
-  background: linear-gradient(#a67b51,#f0d5a8,#b28b62);
+.present::after {
+  content:"";
+  position:absolute;
+  top:40%;
+  width:100%;
+  height:14%;
+  background:linear-gradient(#a67b51,#f0d5a8,#b28b62);
 }
 
 .ribbon {
-  position: absolute;
-  z-index: 2;
-  top: -22%;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: clamp(54px,8vw,88px);
-  filter: drop-shadow(0 7px 7px #1b080c);
+  position:absolute;
+  z-index:2;
+  top:-22%;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:75px;
 }
 
 .copy {
-  font: 10px Arial,sans-serif;
-  letter-spacing: .28em;
-  color: #d9b9ae;
-  text-transform: uppercase;
-  margin-bottom: 20px;
+  font:10px Arial,sans-serif;
+  letter-spacing:.25em;
+  color:var(--rose);
+  margin-bottom:20px;
 }
 
 h1 {
-  font-size: clamp(42px,6.4vw,78px);
-  font-weight: 500;
-  line-height: .94;
-  letter-spacing: -.045em;
-  margin: 0 0 22px;
+  font-size:clamp(42px,6vw,78px);
+  font-weight:500;
+  line-height:.98;
+  letter-spacing:-.04em;
+  margin:0 0 25px;
 }
 
 h1 span {
-  color: #d8b7ae;
-  font-style: italic;
+  color:var(--rose);
+  font-style:italic;
 }
 
 .desc {
-  font: 13px/1.9 Arial,sans-serif;
-  letter-spacing: .06em;
-  color: #ead9d1;
-  margin: 0 0 32px;
+  font:13px/1.9 Arial,sans-serif;
+  color:#ead9d1;
+  letter-spacing:.04em;
+  margin-bottom:30px;
 }
 
 .start {
-  width: min(100%,430px);
-  min-height: 62px;
-  padding: 17px 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 0;
-  background: var(--cream);
-  color: var(--wine);
-  font: 700 12px Arial,sans-serif;
-  letter-spacing: .15em;
-  cursor: pointer;
-  transition: .2s;
+  width:min(100%,430px);
+  min-height:60px;
+  padding:17px 22px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border:0;
+  background:var(--cream);
+  color:var(--wine);
+  font-weight:bold;
+  letter-spacing:.12em;
 }
 
-.start:hover {
-  transform: translateY(-2px);
-  background: #ead8cb;
-}
-
-.arrow {
-  font-size: 22px;
-}
+.start:hover {background:#ead8cb}
 
 .hint {
-  font: 10px Arial,sans-serif;
-  color: #d8b7ae;
-  letter-spacing: .12em;
-  margin-top: 14px;
+  font:10px Arial,sans-serif;
+  color:var(--rose);
+  letter-spacing:.12em;
+  margin-top:14px;
 }
 
-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  border-top: 1px solid #d7b9a544;
-  padding-top: 16px;
-  color: #d8b7ae;
-  font: 9px Arial,sans-serif;
-  letter-spacing: .16em;
-}
+/* GALLERY */
 
-/* FRAME GALLERY */
-
-#frame-screen {
-  display: none;
-  width: 100%;
-  padding: 50px 0;
+.screen {
+  display:none;
+  flex:1;
+  padding:45px 0;
 }
 
 .gallery-title {
-  text-align: center;
-  margin-bottom: 35px;
+  text-align:center;
+  margin-bottom:35px;
 }
 
 .gallery-title h2 {
-  font-size: clamp(30px,5vw,48px);
-  margin-bottom: 12px;
+  font-size:clamp(28px,5vw,45px);
+  margin-bottom:12px;
 }
 
 .gallery-title p {
-  color: var(--rose);
-  font: 12px Arial,sans-serif;
-  letter-spacing: 2px;
+  font:11px Arial,sans-serif;
+  color:var(--rose);
+  letter-spacing:2px;
 }
 
 .frame-grid {
-  display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
-  gap: 22px;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:20px;
 }
 
 .frame-card {
-  border: 1px solid #d8b7ae66;
-  background: #742033;
-  padding: 10px;
-  cursor: pointer;
-  transition: transform .2s,border-color .2s;
+  padding:9px;
+  background:#742033;
+  border:1px solid #d8b7ae66;
+  transition:.2s;
+  cursor:pointer;
 }
 
 .frame-card:hover {
-  transform: translateY(-5px);
-  border-color: var(--gold);
-}
-
-.frame-card.selected {
-  border: 3px solid var(--gold);
-  box-shadow: 0 0 20px #c9a77d66;
+  transform:translateY(-4px);
+  border-color:var(--gold);
 }
 
 .frame-card img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1100/1700;
-  object-fit: contain;
+  display:block;
+  width:100%;
+  aspect-ratio:1100/1700;
+  object-fit:contain;
+  background:#551522;
 }
 
 .frame-card p {
-  text-align: center;
-  font: 12px Arial,sans-serif;
-  letter-spacing: 2px;
-  color: var(--cream);
-  margin: 12px 0 5px;
+  font:10px Arial,sans-serif;
+  text-align:center;
+  letter-spacing:1px;
+  margin:12px 0 5px;
+}
+
+/* CAMERA */
+
+.booth-title {
+  text-align:center;
+  margin-bottom:25px;
+}
+
+.booth-title h2 {
+  font-size:30px;
+  margin:0 0 10px;
+}
+
+.booth-title p {
+  font:11px Arial,sans-serif;
+  color:var(--rose);
+  letter-spacing:2px;
+}
+
+.camera-area {
+  width:min(100%,430px);
+  margin:0 auto;
+}
+
+.camera-box {
+  position:relative;
+  width:100%;
+  aspect-ratio:1100/1700;
+  background:#21070d;
+  overflow:hidden;
+  border:1px solid var(--gold);
+}
+
+#video {
+  position:absolute;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transform:scaleX(-1);
+}
+
+#frame-overlay {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  pointer-events:none;
+}
+
+#photo-result {
+  display:none;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  position:absolute;
+  inset:0;
+  background:#21070d;
+}
+
+.camera-message {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:25px;
+  font:13px/1.8 Arial,sans-serif;
+  color:var(--cream);
+  background:#21070d;
+  z-index:3;
+}
+
+.camera-controls {
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:22px;
+}
+
+.control {
+  min-height:48px;
+  padding:13px 19px;
+  border:1px solid var(--gold);
+  background:transparent;
+  color:var(--cream);
+  font-size:12px;
+}
+
+.control.primary {
+  background:var(--cream);
+  color:var(--wine);
+  border-color:var(--cream);
+  font-weight:bold;
+}
+
+.control:disabled {
+  opacity:.4;
+  cursor:not-allowed;
+}
+
+.status {
+  text-align:center;
+  font:11px Arial,sans-serif;
+  color:var(--rose);
+  margin-top:16px;
+  line-height:1.7;
 }
 
 .back-button {
-  display: block;
-  margin: 35px auto 0;
-  padding: 14px 30px;
-  background: var(--cream);
-  color: var(--wine);
-  border: 0;
-  cursor: pointer;
+  display:block;
+  margin:35px auto 0;
+  padding:14px 25px;
+  background:transparent;
+  color:var(--cream);
+  border:1px solid var(--rose);
+}
+
+footer {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  border-top:1px solid #d7b9a544;
+  padding-top:16px;
+  color:var(--rose);
+  font:9px Arial,sans-serif;
+  letter-spacing:.12em;
 }
 
 @media(max-width:760px) {
-  .page {
-    padding-top: 18px;
-  }
-
-  header {
-    align-items: center;
-  }
-
-  .season {
-    font-size: 8px;
-  }
-
-  main {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    padding: 30px 0;
+  #home {
+    grid-template-columns:1fr;
+    gap:30px;
+    padding:35px 0;
   }
 
   .art {
-    min-height: 250px;
-    max-height: 38svh;
+    min-height:240px;
+    max-height:38svh;
   }
 
-  .copy,h1,.desc {
-    text-align: center;
-  }
+  .copy,h1,.desc {text-align:center}
 
-  .start {
-    margin: auto;
-  }
+  .start {margin:auto}
 
-  .hint {
-    text-align: center;
-  }
+  .hint {text-align:center}
 
   .frame-grid {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 12px;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
   }
 
+  .camera-area {width:min(100%,360px)}
+
   footer {
-    justify-content: center;
-    flex-wrap: wrap;
+    justify-content:center;
+    flex-wrap:wrap;
   }
 }
 </style>
@@ -368,18 +432,25 @@ footer {
 <div class="page">
 
 <header>
-  <img class="logo" src="/images/keez-zip-silver-logo.webp" alt="KEEZ ZIP ORIGINAL">
-  <div class="season">CHRISTMAS<br>PHOTO STUDIO</div>
+  <img class="logo"
+       src="/images/keez-zip-silver-logo.webp"
+       alt="KEEZ ZIP ORIGINAL">
+
+  <div class="season">
+    CHRISTMAS<br>PHOTO STUDIO
+  </div>
 </header>
+
+<!-- HOME -->
 
 <main id="home">
 
-  <div class="art" aria-label="크리스마스 선물 일러스트">
+  <div class="art">
     <div class="stars">
-      <span class="star s1">✧</span>
-      <span class="star s2">❄</span>
-      <span class="star s3">✦</span>
-      <span class="star s4">✧</span>
+      <span class="s1">✧</span>
+      <span class="s2">❄</span>
+      <span class="s3">✦</span>
+      <span class="s4">✧</span>
     </div>
 
     <div class="present">
@@ -388,9 +459,10 @@ footer {
   </div>
 
   <section>
-    <div class="copy">A little moment, a special memory.</div>
+    <div class="copy">A LITTLE MOMENT, A SPECIAL MEMORY.</div>
 
-    <h1>MAKE YOUR<br>
+    <h1>
+      MAKE YOUR<br>
       <span>CHRISTMAS</span><br>
       MEMORY.
     </h1>
@@ -401,15 +473,17 @@ footer {
     </p>
 
     <button class="start" id="start">
-      START PHOTO BOOTH <span class="arrow">→</span>
+      START PHOTO BOOTH <span>→</span>
     </button>
 
-    <div class="hint">IPAD SELFIE · FRAME · AR DECORATION</div>
+    <div class="hint">IPAD SELFIE · FRAME · PHOTO</div>
   </section>
 
 </main>
 
-<section id="frame-screen">
+<!-- FRAME GALLERY -->
+
+<section class="screen" id="gallery">
 
   <div class="gallery-title">
     <h2>CHOOSE YOUR FRAME</h2>
@@ -418,45 +492,102 @@ footer {
 
   <div class="frame-grid">
 
-    <div class="frame-card">
+    <div class="frame-card" data-frame="01-christmas-times.png">
       <img src="/images/01-christmas-times.png" alt="Christmas Times">
       <p>01 · CHRISTMAS TIMES</p>
     </div>
 
-    <div class="frame-card">
+    <div class="frame-card" data-frame="02-santa.webp">
       <img src="/images/02-santa.webp" alt="Santa">
       <p>02 · SANTA</p>
     </div>
 
-    <div class="frame-card">
+    <div class="frame-card" data-frame="03-christmas-angel.webp">
       <img src="/images/03-christmas-angel.webp" alt="Christmas Angel">
       <p>03 · CHRISTMAS ANGEL</p>
     </div>
 
-    <div class="frame-card">
+    <div class="frame-card" data-frame="04-pink-heart.png">
       <img src="/images/04-pink-heart.png" alt="Pink Heart">
       <p>04 · PINK HEART</p>
     </div>
 
-    <div class="frame-card">
+    <div class="frame-card" data-frame="05-red-flame.webp">
       <img src="/images/05-red-flame.webp" alt="Red Flame">
       <p>05 · RED FLAME</p>
     </div>
 
-    <div class="frame-card">
+    <div class="frame-card" data-frame="06-christmas-trio.webp">
       <img src="/images/06-christmas-trio.webp" alt="Christmas Trio">
       <p>06 · CHRISTMAS TRIO</p>
     </div>
 
-    <div class="frame-card">
+    <div class="frame-card" data-frame="07-golden-buddha.webp">
       <img src="/images/07-golden-buddha.webp" alt="Golden Buddha">
       <p>07 · GOLDEN BUDDHA</p>
     </div>
 
   </div>
 
-  <button class="back-button" id="back">
+  <button class="back-button" id="gallery-back">
     ← BACK TO HOME
+  </button>
+
+</section>
+
+<!-- PHOTO BOOTH -->
+
+<section class="screen" id="booth">
+
+  <div class="booth-title">
+    <h2>YOUR PHOTO BOOTH</h2>
+    <p>MAKE YOUR OWN CHRISTMAS MEMORY</p>
+  </div>
+
+  <div class="camera-area">
+
+    <div class="camera-box">
+
+      <video id="video" autoplay muted playsinline></video>
+
+      <img id="frame-overlay" alt="Selected photo frame">
+
+      <img id="photo-result" alt="Captured photo">
+
+      <div class="camera-message" id="camera-message">
+        카메라를 준비하고 있어요.
+      </div>
+
+    </div>
+
+    <div class="camera-controls">
+
+      <button class="control" id="switch-camera">
+        ↻ 카메라 전환
+      </button>
+
+      <button class="control primary" id="capture">
+        ● 촬영하기
+      </button>
+
+      <button class="control" id="retake" style="display:none">
+        다시 찍기
+      </button>
+
+      <button class="control primary" id="download" style="display:none">
+        사진 저장 ↓
+      </button>
+
+    </div>
+
+    <div class="status" id="status">
+      카메라 권한을 허용해 주세요.
+    </div>
+
+  </div>
+
+  <button class="back-button" id="booth-back">
+    ← 다른 프레임 선택하기
   </button>
 
 </section>
@@ -470,30 +601,285 @@ footer {
 
 <script>
 
-// START PHOTO BOOTH
+const home = document.getElementById('home');
+const gallery = document.getElementById('gallery');
+const booth = document.getElementById('booth');
+
+const video = document.getElementById('video');
+const frameOverlay = document.getElementById('frame-overlay');
+const photoResult = document.getElementById('photo-result');
+const cameraMessage = document.getElementById('camera-message');
+const statusText = document.getElementById('status');
+
+let stream = null;
+let facingMode = 'user';
+let selectedFrame = '';
+let captured = false;
+
+// 화면 이동
+
+function showScreen(screen) {
+  home.style.display = 'none';
+  gallery.style.display = 'none';
+  booth.style.display = 'none';
+
+  screen.style.display = screen === home ? 'grid' : 'block';
+
+  window.scrollTo(0,0);
+}
+
 document.getElementById('start').addEventListener('click', () => {
-  document.getElementById('home').style.display = 'none';
-  document.getElementById('frame-screen').style.display = 'block';
-  window.scrollTo(0,0);
+  showScreen(gallery);
 });
 
-// BACK TO HOME
-document.getElementById('back').addEventListener('click', () => {
-  document.getElementById('frame-screen').style.display = 'none';
-  document.getElementById('home').style.display = 'grid';
-  window.scrollTo(0,0);
+document.getElementById('gallery-back').addEventListener('click', () => {
+  showScreen(home);
 });
 
-// FRAME SELECTION
+// 프레임 선택
+
 document.querySelectorAll('.frame-card').forEach(card => {
-  card.addEventListener('click', () => {
-    document.querySelectorAll('.frame-card').forEach(item => {
-      item.classList.remove('selected');
+
+  card.addEventListener('click', async () => {
+
+    const filename = card.dataset.frame;
+    const image = new Image();
+
+    image.src = '/images/' + filename;
+
+    try {
+      await image.decode();
+    } catch {
+      alert('프레임 이미지를 불러오지 못했어요. 이미지 경로를 확인해 주세요.');
+      return;
+    }
+
+    selectedFrame = image.src;
+    frameOverlay.src = selectedFrame;
+
+    showScreen(booth);
+
+    await startCamera();
+
+  });
+
+});
+
+// 카메라 시작
+
+async function startCamera() {
+
+  stopCamera();
+
+  cameraMessage.style.display = 'flex';
+  cameraMessage.textContent = '카메라를 준비하고 있어요.';
+
+  photoResult.style.display = 'none';
+  video.style.display = 'block';
+  frameOverlay.style.display = 'block';
+
+  document.getElementById('capture').disabled = true;
+  document.getElementById('retake').style.display = 'none';
+  document.getElementById('download').style.display = 'none';
+
+  captured = false;
+
+  try {
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: facingMode,
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      }
     });
 
-    card.classList.add('selected');
-  });
+    video.srcObject = stream;
+
+    await new Promise(resolve => {
+      video.onloadedmetadata = resolve;
+    });
+
+    await video.play();
+
+    cameraMessage.style.display = 'none';
+
+    document.getElementById('capture').disabled = false;
+
+    statusText.textContent = '촬영 준비 완료! 예쁘게 포즈를 잡아보세요 ♡';
+
+  } catch (error) {
+
+    console.error(error);
+
+    cameraMessage.style.display = 'flex';
+
+    if (error.name === 'NotAllowedError') {
+      cameraMessage.textContent =
+        '카메라 권한이 필요해요. 브라우저 설정에서 카메라 접근을 허용해 주세요.';
+    } else if (error.name === 'NotFoundError') {
+      cameraMessage.textContent =
+        '사용 가능한 카메라를 찾을 수 없어요.';
+    } else {
+      cameraMessage.textContent =
+        '카메라를 켤 수 없어요. HTTPS 접속과 카메라 권한을 확인해 주세요.';
+    }
+
+    statusText.textContent = '카메라 연결에 실패했습니다.';
+
+  }
+
+}
+
+// 카메라 종료
+
+function stopCamera() {
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  video.srcObject = null;
+
+}
+
+// 카메라 전환
+
+document.getElementById('switch-camera').addEventListener('click', async () => {
+
+  facingMode = facingMode === 'user' ? 'environment' : 'user';
+
+  await startCamera();
+
 });
+
+// 사진 촬영
+
+document.getElementById('capture').addEventListener('click', () => {
+
+  if (!stream || !video.videoWidth) return;
+
+  const canvas = document.createElement('canvas');
+
+  canvas.width = 1100;
+  canvas.height = 1700;
+
+  const ctx = canvas.getContext('2d');
+
+  const targetRatio = 1100 / 1700;
+  const videoRatio = video.videoWidth / video.videoHeight;
+
+  let sx, sy, sw, sh;
+
+  if (videoRatio > targetRatio) {
+
+    sh = video.videoHeight;
+    sw = sh * targetRatio;
+    sx = (video.videoWidth - sw) / 2;
+    sy = 0;
+
+  } else {
+
+    sw = video.videoWidth;
+    sh = sw / targetRatio;
+    sx = 0;
+    sy = (video.videoHeight - sh) / 2;
+
+  }
+
+  // 셀카 화면 좌우 반전
+
+  if (facingMode === 'user') {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
+
+  ctx.drawImage(
+    video,
+    sx, sy, sw, sh,
+    0, 0, canvas.width, canvas.height
+  );
+
+  // 프레임은 원래 방향으로 합성
+
+  ctx.setTransform(1,0,0,1,0,0);
+
+  ctx.drawImage(
+    frameOverlay,
+    0, 0, canvas.width, canvas.height
+  );
+
+  const result = canvas.toDataURL('image/png');
+
+  photoResult.src = result;
+
+  video.style.display = 'none';
+  frameOverlay.style.display = 'none';
+  photoResult.style.display = 'block';
+
+  document.getElementById('capture').style.display = 'none';
+  document.getElementById('retake').style.display = 'inline-block';
+  document.getElementById('download').style.display = 'inline-block';
+
+  captured = true;
+
+  statusText.textContent = '찰칵! 사진이 완성됐어요 ♡';
+
+});
+
+// 다시 촬영
+
+document.getElementById('retake').addEventListener('click', () => {
+
+  if (!stream) {
+    startCamera();
+    return;
+  }
+
+  captured = false;
+
+  photoResult.style.display = 'none';
+  video.style.display = 'block';
+  frameOverlay.style.display = 'block';
+
+  document.getElementById('capture').style.display = 'inline-block';
+  document.getElementById('retake').style.display = 'none';
+  document.getElementById('download').style.display = 'none';
+
+  statusText.textContent = '다시 예쁘게 찍어보세요 ♡';
+
+});
+
+// 사진 다운로드
+
+document.getElementById('download').addEventListener('click', () => {
+
+  if (!captured) return;
+
+  const link = document.createElement('a');
+
+  link.href = photoResult.src;
+  link.download = 'KEEZ-ZIP-CHRISTMAS-' + Date.now() + '.png';
+
+  link.click();
+
+});
+
+// 프레임 선택 화면으로 돌아가기
+
+document.getElementById('booth-back').addEventListener('click', () => {
+
+  stopCamera();
+
+  showScreen(gallery);
+
+});
+
+// 페이지 종료 시 카메라 정리
+
+window.addEventListener('pagehide', stopCamera);
 
 </script>
 
