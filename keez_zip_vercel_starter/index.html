@@ -1,3 +1,5 @@
+```
+
 
 <!doctype html>
 <html lang="ko">
@@ -337,6 +339,21 @@ footer {
   border:1px solid #d8b7ae66;
 }
 
+ .countdown-overlay {
+  display:none;
+  position:absolute;
+  z-index:5;
+  inset:0;
+  align-items:center;
+  justify-content:center;
+  color:#fff8ed;
+  font:bold clamp(100px,24vw,190px)/1 Arial,sans-serif;
+  text-shadow:0 5px 28px #21070dcc, 0 0 30px #ffffff88;
+  background:#21070d22;
+  pointer-events:none;
+}
+.countdown-overlay.show { display:flex; }
+
 #camera-video {
   position:absolute;
   inset:0;
@@ -607,6 +624,8 @@ footer {
 
   <div class="camera-stage">
 
+    <div id="countdown-overlay" class="countdown-overlay" aria-live="assertive"></div>
+
     <video id="camera-video"
            autoplay
            playsinline
@@ -679,8 +698,11 @@ const captureButton = document.getElementById('capture-button');
 const retakeButton = document.getElementById('retake-button');
 const downloadButton = document.getElementById('download-button');
 const message = document.getElementById('camera-message');
+const countdownOverlay = document.getElementById('countdown-overlay');
 
 let cameraStream = null;
+let isCountingDown = false;
+let countdownCancelled = false;
 let selectedFrame = null;
 let photoURL = null;
 let cameraZoom = 1;
@@ -808,6 +830,9 @@ document.querySelectorAll('.frame-card').forEach(card => {
 
     capturedPhoto.style.display = 'none';
     video.style.display = 'block';
+    countdownCancelled = true;
+    countdownOverlay.classList.remove('show');
+    countdownOverlay.textContent = '';
 
     captureButton.style.display = 'block';
     retakeButton.style.display = 'none';
@@ -822,6 +847,41 @@ document.querySelectorAll('.frame-card').forEach(card => {
 // TAKE PHOTO
 
 captureButton.addEventListener('click', async () => {
+
+  if(isCountingDown) return;
+
+  if(!cameraStream || !video.videoWidth) {
+    message.textContent = '카메라가 아직 준비되지 않았어요.';
+    return;
+  }
+
+  isCountingDown = true;
+  countdownCancelled = false;
+  captureButton.disabled = true;
+  captureButton.textContent = 'GET READY...';
+
+  for(let count = 5; count >= 1; count--) {
+    if(countdownCancelled) break;
+    countdownOverlay.textContent = count;
+    countdownOverlay.classList.add('show');
+    message.textContent = `${count}초 후 촬영됩니다! 포즈를 잡아주세요 ♡`;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+
+  countdownOverlay.classList.remove('show');
+  countdownOverlay.textContent = '';
+
+  if(!countdownCancelled) {
+    await capturePhoto();
+  }
+
+  isCountingDown = false;
+  captureButton.disabled = false;
+  captureButton.textContent = 'TAKE PHOTO';
+
+});
+
+async function capturePhoto() {
 
   if(!cameraStream || !video.videoWidth) {
     message.textContent = '카메라가 아직 준비되지 않았어요.';
@@ -908,12 +968,15 @@ captureButton.addEventListener('click', async () => {
 
   },'image/png');
 
-});
+}
 
 // RETAKE
 
 retakeButton.addEventListener('click', () => {
 
+  countdownCancelled = true;
+  countdownOverlay.classList.remove('show');
+  countdownOverlay.textContent = '';
   capturedPhoto.style.display = 'none';
   video.style.display = 'block';
 
@@ -946,6 +1009,9 @@ downloadButton.addEventListener('click', () => {
 
 document.getElementById('back-frames').addEventListener('click', () => {
 
+  countdownCancelled = true;
+  countdownOverlay.classList.remove('show');
+  countdownOverlay.textContent = '';
   stopCamera();
 
   capturedPhoto.style.display = 'none';
@@ -962,3 +1028,4 @@ window.addEventListener('pagehide', stopCamera);
 
 </body>
 </html>
+```
