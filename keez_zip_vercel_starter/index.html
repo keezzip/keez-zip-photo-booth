@@ -914,18 +914,18 @@ function drawFaceDecoration(ctx, landmarks, w, h, filter) {
     ctx.restore(); return;
   }
   if (filter === 'rudolph') {
-    // Anchor antlers at the temples (not cheekbones), and place the red nose
-    // directly over the nose tip landmark rather than below it toward the mouth.
-    // Raise antler roots from ear/temple height to the upper sides of the head.
+    // Keep the red nose on the nose tip. Lift both antlers well above
+    // the ears: their bases sit near the upper hairline and their tips
+    // extend above the crown instead of starting at cheek/ear height.
     const templeL=point(234), templeR=point(454);
     ctx.fillStyle='#6b3b24'; ctx.strokeStyle='#6b3b24';
     ctx.lineWidth=Math.max(5,faceW*.045); ctx.lineCap='round';
     for (const [p,dir] of [[templeL,-1],[templeR,1]]) {
       const baseX=p.x-dir*faceW*.06;
-      const baseY=p.y-faceH*.27;
-      const forkY=baseY-faceH*.23;
+      const baseY=p.y-faceH*.43;
+      const forkY=baseY-faceH*.18;
       ctx.beginPath();
-      ctx.moveTo(baseX,p.y-faceH*.10);
+      ctx.moveTo(baseX,baseY+faceH*.10);
       ctx.lineTo(baseX+dir*faceW*.04,forkY);
       ctx.lineTo(baseX+dir*faceW*.20,forkY-faceH*.16);
       ctx.moveTo(baseX+dir*faceW*.04,forkY);
