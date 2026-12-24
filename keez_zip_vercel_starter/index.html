@@ -499,9 +499,9 @@ footer {
 
 /* LIVE AR FACE TRACKING */
 #ar-screen .ar-layout { display:flex; flex-direction:column; align-items:center; gap:14px; }
-#ar-stage { width:min(100%,560px); aspect-ratio:16/9; position:relative; overflow:hidden; margin:0 auto; background:#21070d; }
-#ar-video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); }
-#ar-live-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+#ar-stage { width:min(100%,440px); aspect-ratio:11/17; position:relative; overflow:hidden; margin:0 auto; background:#21070d; }
+#ar-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover !important; transform:scaleX(-1); }
+#ar-live-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; transform:scaleX(-1); }
 .ar-filter.active { background:var(--cream); color:var(--wine); border-color:var(--gold); }
 .ar-tools { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
 @media (orientation:landscape) and (min-width:761px) {
@@ -724,7 +724,7 @@ footer {
   <h2 class="camera-title">AR PHOTO PLAY</h2>
   <p class="camera-desc">CHOOSE YOUR CHRISTMAS LOOK ♡</p>
   <div class="camera-stage" id="ar-stage">
-    <video id="ar-video" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
+    <video id="ar-video" autoplay playsinline muted></video>
     <canvas id="ar-live-canvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
   </div>
   <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px auto">
@@ -763,6 +763,7 @@ const canvas = document.getElementById('photo-canvas');
 const capturedPhoto = document.getElementById('captured-photo');
 const arVideo = document.getElementById('ar-video');
 const arLiveCanvas = document.getElementById('ar-live-canvas');
+const arStage = document.getElementById('ar-stage');
 const arLiveCtx = arLiveCanvas.getContext('2d');
 const arStatus = document.getElementById('ar-status');
 let arStream = null;
@@ -791,7 +792,7 @@ const zoomOutButton = document.getElementById('zoom-out');
 
 function setCameraZoom(value) {
   cameraZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(value * 10) / 10));
-  video.style.objectFit = cameraZoom < 1 ? 'contain' : 'cover';
+  video.style.objectFit = 'cover';
   video.style.setProperty('--camera-zoom', cameraZoom);
   video.style.setProperty('--pan-x', panX);
   video.style.setProperty('--pan-y', panY);
@@ -905,13 +906,21 @@ function drawFaceDecoration(ctx, landmarks, w, h, filter) {
 
 function renderARFrame() {
   if (!arStream || arVideo.readyState < 2) { arAnimationId=requestAnimationFrame(renderARFrame); return; }
-  const w=arLiveCanvas.width=arVideo.videoWidth, h=arLiveCanvas.height=arVideo.videoHeight;
+  const vw=arVideo.videoWidth, vh=arVideo.videoHeight;
+  const rect=arStage.getBoundingClientRect();
+  const w=Math.max(1,Math.round(rect.width)), h=Math.max(1,Math.round(rect.height));
+  if (arLiveCanvas.width!==w || arLiveCanvas.height!==h) { arLiveCanvas.width=w; arLiveCanvas.height=h; }
   arLiveCtx.clearRect(0,0,w,h);
   if (faceLandmarker && arFilter !== 'none' && arVideo.currentTime !== arLastTime) {
     arLastTime=arVideo.currentTime;
     try {
       const result=faceLandmarker.detectForVideo(arVideo, performance.now());
-      for (const face of (result.faceLandmarks || [])) drawFaceDecoration(arLiveCtx,face,w,h,arFilter);
+      // Map model coordinates through the exact same cover-crop used by the video.
+      const scale=Math.max(w/vw,h/vh), offsetX=(w-vw*scale)/2, offsetY=(h-vh*scale)/2;
+      for (const face of (result.faceLandmarks || [])) {
+        const mapped=face.map(p=>({x:(p.x*vw*scale+offsetX)/w,y:(p.y*vh*scale+offsetY)/h,z:p.z}));
+        drawFaceDecoration(arLiveCtx,mapped,w,h,arFilter);
+      }
       arStatus.textContent = result.faceLandmarks?.length ? `${result.faceLandmarks.length}명 얼굴 인식 중 · ${arFilter.toUpperCase()}` : '얼굴을 카메라 안에 맞춰주세요.';
     } catch(e) { console.warn('AR frame error',e); }
   }
@@ -955,7 +964,7 @@ document.getElementById('ar-capture').addEventListener('click',()=>{
   const out=document.createElement('canvas'); out.width=arVideo.videoWidth; out.height=arVideo.videoHeight;
   const c=out.getContext('2d');
   c.save(); c.translate(out.width,0); c.scale(-1,1); c.drawImage(arVideo,0,0,out.width,out.height); c.restore();
-  c.drawImage(arLiveCanvas,0,0,out.width,out.height);
+  c.save(); c.translate(out.width,0); c.scale(-1,1); c.drawImage(arLiveCanvas,0,0,out.width,out.height); c.restore();
   out.toBlob(blob=>{
     if(!blob){arStatus.textContent='사진을 저장하지 못했어요.';return;}
     const url=URL.createObjectURL(blob), a=document.createElement('a');
@@ -1115,7 +1124,7 @@ async function capturePhoto() {
   }
 
   // 최종 포토카드는 세로 프레임 비율을 유지한다.
-  // 와이드 카메라 영상은 contain으로 배치해 원본 화각 전체를 보존한다.
+  // 미리보기와 동일하게 cover 기준으로 배치한다.
   const width = frameImage.naturalWidth || 1100;
   const height = frameImage.naturalHeight || 1700;
   canvas.width = width;
@@ -1123,11 +1132,11 @@ async function capturePhoto() {
   const ctx = canvas.getContext('2d');
   const videoWidth = video.videoWidth;
   const videoHeight = video.videoHeight;
-  const fitScale = Math.min(width / videoWidth, height / videoHeight);
+  const fitScale = Math.max(width / videoWidth, height / videoHeight);
   const drawWidth = videoWidth * fitScale;
   const drawHeight = videoHeight * fitScale;
 
-  // 여백은 프레임의 바탕색으로 채우고, 전체 카메라 화각을 중앙에 배치한다.
+  // 미리보기와 같은 cover 구도를 유지한다.
   ctx.fillStyle = '#21070d';
   ctx.fillRect(0, 0, width, height);
   ctx.save();
