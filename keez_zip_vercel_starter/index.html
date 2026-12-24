@@ -1,3 +1,4 @@
+```
 <!doctype html>
 <html lang="ko">
 <head>
@@ -326,6 +327,32 @@ footer {
   margin-bottom:24px;
 }
 
+
+.camera-layout {
+  display:grid;
+  grid-template-columns:minmax(0,440px) minmax(210px,250px);
+  justify-content:center;
+  align-items:center;
+  gap:clamp(18px,3vw,34px);
+  width:100%;
+  max-width:780px;
+  margin:0 auto;
+}
+.camera-preview-column { width:100%; min-width:0; }
+.camera-side-controls {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:center;
+  min-width:0;
+  gap:8px;
+}
+.camera-side-controls .zoom-controls { margin:5px 0; flex-wrap:wrap; gap:9px; }
+.camera-side-controls .camera-controls { margin-top:8px; flex-direction:column; }
+.camera-side-controls .camera-button,
+.camera-side-controls .back-button { width:100%; margin:0; }
+.camera-side-controls .camera-message { margin:8px 0; text-align:center; }
+
 .camera-stage {
   position:relative;
   width:min(100%,440px);
@@ -354,25 +381,29 @@ footer {
 #camera-video {
   position:absolute;
   inset:0;
+  z-index:1;
+  display:block;
   width:100%;
   height:100%;
-  object-fit:cover;
-  transform:scaleX(-1) scale(var(--camera-zoom, 1));
+  object-fit:contain;
+  transform:translate(var(--pan-x, 0%), var(--pan-y, 0%)) scaleX(-1) scale(var(--camera-zoom, 1));
   transform-origin:center center;
 }
 
+/* Keep the complete original frame fitted to the card stage and ABOVE the live camera. */
 #frame-overlay {
   position:absolute;
   inset:0;
+  z-index:2;
+  display:block;
   width:100%;
   height:100%;
   object-fit:fill;
   pointer-events:none;
 }
 
-#photo-canvas {
-  display:none;
-}
+#ar-canvas { display:block; z-index:3; }
+#countdown-overlay { z-index:5; }
 
 #captured-photo {
   display:none;
@@ -382,6 +413,7 @@ footer {
   height:100%;
   object-fit:contain;
   background:#21070d;
+  z-index:4;
 }
 
 .zoom-controls {
@@ -448,6 +480,20 @@ footer {
   color:var(--rose);
   margin:18px auto;
   max-width:440px;
+}
+
+@media (orientation:portrait) {
+  .camera-layout { display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .camera-preview-column { width:min(100%,440px); }
+  .camera-side-controls { width:min(100%,440px); }
+  .camera-side-controls .camera-controls { flex-direction:row; flex-wrap:wrap; }
+  .camera-side-controls .camera-button, .camera-side-controls .back-button { width:auto; }
+}
+@media (orientation:landscape) and (max-height:700px) {
+  #camera-screen { padding:10px 0; }
+  .camera-title { margin-bottom:6px; }
+  .camera-desc { margin-bottom:10px; }
+  .camera-stage { width:min(100%, calc((100svh - 190px) * 11 / 17)); }
 }
 
 /* MOBILE */
@@ -533,7 +579,10 @@ footer {
     </p>
 
     <button class="start" id="start">
-      START PHOTO BOOTH <span class="arrow">→</span>
+      PHOTO CARD <span class="arrow">→</span>
+    </button>
+    <button class="start" id="start-ar" style="margin-top:12px;background:#d8b7ae">
+      AR PHOTO PLAY <span class="arrow">→</span>
     </button>
 
     <div class="hint">
@@ -620,59 +669,60 @@ footer {
     LOOK AT THE CAMERA AND SMILE ♡
   </p>
 
-  <div class="camera-stage">
+  <div class="camera-layout">
+    <div class="camera-preview-column">
+      <div class="camera-stage">
+        <div id="countdown-overlay" class="countdown-overlay" aria-live="assertive"></div>
+        <video id="camera-video" autoplay playsinline muted></video>
+        <img id="frame-overlay" src="" alt="Selected frame">
+        <canvas id="ar-canvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"></canvas>
+        <img id="captured-photo" alt="Captured photo">
+      </div>
+    </div>
 
-    <div id="countdown-overlay" class="countdown-overlay" aria-live="assertive"></div>
-
-    <video id="camera-video"
-           autoplay
-           playsinline
-           muted></video>
-
-    <img id="frame-overlay" src="" alt="Selected frame">
-
-    <img id="captured-photo" alt="Captured photo">
-
+    <div class="camera-side-controls">
+      <canvas id="photo-canvas"></canvas>
+      <div class="zoom-controls" aria-label="카메라 확대 축소">
+        <button class="zoom-button" id="zoom-out" type="button" aria-label="축소">－</button>
+        <span class="zoom-value" id="zoom-value">1.0x</span>
+        <button class="zoom-button" id="zoom-in" type="button" aria-label="확대">＋</button>
+        <button class="zoom-reset" id="zoom-reset" type="button">RESET</button>
+      </div>
+      <div class="zoom-controls" aria-label="사진 위치 조절">
+        <button class="zoom-button" id="pan-up" type="button">↑</button>
+        <button class="zoom-button" id="pan-left" type="button">←</button>
+        <button class="zoom-button" id="pan-down" type="button">↓</button>
+        <button class="zoom-button" id="pan-right" type="button">→</button>
+      </div>
+      <div class="camera-controls">
+        <button class="camera-button" id="capture-button">TAKE PHOTO</button>
+        <button class="camera-button secondary" id="retake-button" style="display:none">RETAKE</button>
+        <button class="camera-button" id="download-button" style="display:none">SAVE PHOTO ↓</button>
+      </div>
+      <p class="camera-message" id="camera-message">카메라를 준비하고 있어요.</p>
+      <button class="back-button" id="back-frames">← CHOOSE ANOTHER FRAME</button>
+    </div>
   </div>
 
-  <canvas id="photo-canvas"></canvas>
+</section>
 
-  <div class="zoom-controls" aria-label="카메라 확대 축소">
-    <button class="zoom-button" id="zoom-out" type="button" aria-label="축소">－</button>
-    <span class="zoom-value" id="zoom-value">1.0x</span>
-    <button class="zoom-button" id="zoom-in" type="button" aria-label="확대">＋</button>
-    <button class="zoom-reset" id="zoom-reset" type="button">RESET</button>
+<!-- AR PHOTO PLAY -->
+<section id="ar-screen" class="screen" style="padding:30px 0;text-align:center">
+  <h2 class="camera-title">AR PHOTO PLAY</h2>
+  <p class="camera-desc">CHOOSE YOUR CHRISTMAS LOOK ♡</p>
+  <div class="camera-stage" id="ar-stage">
+    <video id="ar-video" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
+    <canvas id="ar-live-canvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
   </div>
-
-  <div class="camera-controls">
-
-    <button class="camera-button"
-            id="capture-button">
-      TAKE PHOTO
-    </button>
-
-    <button class="camera-button secondary"
-            id="retake-button"
-            style="display:none">
-      RETAKE
-    </button>
-
-    <button class="camera-button"
-            id="download-button"
-            style="display:none">
-      SAVE PHOTO ↓
-    </button>
-
+  <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px auto">
+    <button class="camera-button secondary ar-filter" data-filter="santa">SANTA</button>
+    <button class="camera-button secondary ar-filter" data-filter="rudolph">RUDOLPH</button>
+    <button class="camera-button secondary ar-filter" data-filter="tree">TREE</button>
+    <button class="camera-button secondary ar-filter" data-filter="none">OFF</button>
   </div>
-
-  <p class="camera-message" id="camera-message">
-    카메라를 준비하고 있어요.
-  </p>
-
-  <button class="back-button" id="back-frames">
-    ← CHOOSE ANOTHER FRAME
-  </button>
-
+  <p class="camera-message" id="ar-status">AR 카메라를 준비하고 있어요.</p>
+  <button class="camera-button" id="ar-capture" type="button">TAKE AR PHOTO</button>
+  <button class="back-button" id="ar-back" type="button">← BACK TO HOME</button>
 </section>
 
 <footer>
@@ -686,11 +736,27 @@ footer {
 const home = document.getElementById('home');
 const frameScreen = document.getElementById('frame-screen');
 const cameraScreen = document.getElementById('camera-screen');
+const arScreen = document.getElementById('ar-screen');
+const arCanvas = document.getElementById('ar-canvas');
+const arCtx = arCanvas.getContext('2d');
+let activeMode = 'card';
+let activeFilter = 'santa';
+let faceLandmarker = null;
+let arRunning = false;
+let lastVideoTime = -1;
+let faceLoopHandle = null;
+let panX = 0, panY = 0;
 
 const video = document.getElementById('camera-video');
 const overlay = document.getElementById('frame-overlay');
 const canvas = document.getElementById('photo-canvas');
 const capturedPhoto = document.getElementById('captured-photo');
+const arVideo = document.getElementById('ar-video');
+const arLiveCanvas = document.getElementById('ar-live-canvas');
+const arLiveCtx = arLiveCanvas.getContext('2d');
+const arStatus = document.getElementById('ar-status');
+let arStream = null;
+let arFilter = 'santa';
 
 const captureButton = document.getElementById('capture-button');
 const retakeButton = document.getElementById('retake-button');
@@ -715,19 +781,29 @@ const zoomOutButton = document.getElementById('zoom-out');
 
 function setCameraZoom(value) {
   cameraZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(value * 10) / 10));
-
-  // 1.0x 미만에서는 영상 전체를 보여주도록 contain으로 전환해
-  // 줌아웃 시 좌우가 잘리지 않게 한다. 1.0x 이상은 기존 cover 유지.
-  video.style.objectFit = cameraZoom < 1 ? 'contain' : 'cover';
+  video.style.objectFit = 'contain';
   video.style.setProperty('--camera-zoom', cameraZoom);
-
+  video.style.setProperty('--pan-x', panX);
+  video.style.setProperty('--pan-y', panY);
+  video.style.transform = `translate(${panX}%, ${panY}%) scaleX(-1) scale(${cameraZoom})`;
   zoomValue.textContent = cameraZoom.toFixed(1) + 'x';
   zoomInButton.disabled = cameraZoom >= MAX_ZOOM;
   zoomOutButton.disabled = cameraZoom <= MIN_ZOOM;
 }
 zoomInButton.addEventListener('click', () => setCameraZoom(cameraZoom + ZOOM_STEP));
 zoomOutButton.addEventListener('click', () => setCameraZoom(cameraZoom - ZOOM_STEP));
-document.getElementById('zoom-reset').addEventListener('click', () => setCameraZoom(1));
+document.getElementById('zoom-reset').addEventListener('click', () => {
+  panX = 0; panY = 0; setCameraZoom(1);
+});
+function moveCamera(dx, dy) {
+  panX = Math.max(-45, Math.min(45, panX + dx));
+  panY = Math.max(-45, Math.min(45, panY + dy));
+  setCameraZoom(cameraZoom);
+}
+document.getElementById('pan-up').addEventListener('click', () => moveCamera(0, -5));
+document.getElementById('pan-down').addEventListener('click', () => moveCamera(0, 5));
+document.getElementById('pan-left').addEventListener('click', () => moveCamera(-5, 0));
+document.getElementById('pan-right').addEventListener('click', () => moveCamera(5, 0));
 setCameraZoom(1);
 
 // SCREEN CONTROL
@@ -736,6 +812,7 @@ function showScreen(screen) {
   home.style.display = 'none';
   frameScreen.style.display = 'none';
   cameraScreen.style.display = 'none';
+  arScreen.style.display = 'none';
 
   screen.style.display = screen === home ? 'grid' : 'block';
 
@@ -752,6 +829,52 @@ document.getElementById('start').addEventListener('click', () => {
 
 document.getElementById('back-home').addEventListener('click', () => {
   showScreen(home);
+});
+
+// AR MODE NAVIGATION + CAMERA PREVIEW
+async function startARCamera() {
+  stopARCamera();
+  arStatus.textContent = '전면카메라를 연결하고 있어요...';
+  try {
+    arStream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'user'}, width:{ideal:1280}, height:{ideal:720}}});
+    arVideo.srcObject = arStream;
+    await arVideo.play();
+    arStatus.textContent = '카메라 연결 완료! 얼굴 추적 필터는 다음 단계에서 연결할게요.';
+    drawARPreview();
+  } catch (error) {
+    console.error(error);
+    arStatus.textContent = '카메라를 열 수 없어요. Safari 카메라 권한을 확인해 주세요.';
+  }
+}
+function stopARCamera() {
+  if (arStream) { arStream.getTracks().forEach(track => track.stop()); arStream = null; }
+  arVideo.srcObject = null;
+  arLiveCtx.clearRect(0,0,arLiveCanvas.width,arLiveCanvas.height);
+}
+function drawARPreview() {
+  if (!arStream || !arVideo.videoWidth) return;
+  const w = arLiveCanvas.width = arVideo.videoWidth;
+  const h = arLiveCanvas.height = arVideo.videoHeight;
+  arLiveCtx.clearRect(0,0,w,h);
+  // Placeholder visual decorations are intentionally not drawn as face-tracked AR.
+}
+document.getElementById('start-ar').addEventListener('click', async () => {
+  activeMode = 'ar';
+  showScreen(arScreen);
+  await startARCamera();
+});
+document.getElementById('ar-back').addEventListener('click', () => {
+  stopARCamera();
+  showScreen(home);
+});
+document.querySelectorAll('.ar-filter').forEach(button => button.addEventListener('click', () => {
+  arFilter = button.dataset.filter;
+  document.querySelectorAll('.ar-filter').forEach(item => item.classList.toggle('active', item === button));
+  arStatus.textContent = arFilter === 'none' ? '필터가 꺼졌어요.' : `${button.textContent} 선택됨 · 얼굴 추적 연결 전 테스트 화면`;
+}));
+document.getElementById('ar-capture').addEventListener('click', () => {
+  if (!arStream || !arVideo.videoWidth) { arStatus.textContent = '카메라가 아직 준비되지 않았어요.'; return; }
+  arStatus.textContent = '카메라 미리보기 연결 확인 완료. 얼굴 추적 합성 촬영은 아직 연결 전이에요.';
 });
 
 // CAMERA
@@ -775,9 +898,10 @@ async function startCamera() {
       await navigator.mediaDevices.getUserMedia({
         audio:false,
         video:{
-          facingMode:'user',
-          width:{ideal:1080},
-          height:{ideal:1920}
+          facingMode:{ideal:'user'},
+          width:{ideal:1920},
+          height:{ideal:1080},
+          aspectRatio:{ideal:16/9}
         }
       });
 
@@ -826,7 +950,9 @@ document.querySelectorAll('.frame-card').forEach(card => {
       return;
     }
 
+    activeMode='card';
     overlay.src = selectedFrame;
+    overlay.style.display='block';
     setCameraZoom(1);
 
     showScreen(cameraScreen);
@@ -901,39 +1027,26 @@ async function capturePhoto() {
     return;
   }
 
-  // 프레임 원본 비율을 결과 사진의 기준으로 사용
-  // 기기마다 카메라 영상 비율이 달라도 사진 영역을 꽉 채우고
-  // 남는 부분은 중앙 기준으로 잘라내어 검은 여백과 늘어짐 방지
+  // 최종 포토카드는 세로 프레임 비율을 유지한다.
+  // 와이드 카메라 영상은 contain으로 배치해 원본 화각 전체를 보존한다.
   const width = frameImage.naturalWidth || 1100;
   const height = frameImage.naturalHeight || 1700;
-
   canvas.width = width;
   canvas.height = height;
-
   const ctx = canvas.getContext('2d');
-
   const videoWidth = video.videoWidth;
   const videoHeight = video.videoHeight;
+  const fitScale = Math.min(width / videoWidth, height / videoHeight);
+  const drawWidth = videoWidth * fitScale;
+  const drawHeight = videoHeight * fitScale;
 
-  // 줌아웃(1.0x 미만)은 contain 기준으로 원본 영상 전체를 표시하고,
-  // 기본/확대(1.0x 이상)는 cover 기준으로 프레임을 꽉 채운다.
-  const baseScale = cameraZoom < 1
-    ? Math.min(width / videoWidth, height / videoHeight)
-    : Math.max(width / videoWidth, height / videoHeight);
-  const drawWidth = videoWidth * baseScale * cameraZoom;
-  const drawHeight = videoHeight * baseScale * cameraZoom;
-  const drawX = (width - drawWidth) / 2;
-  const drawY = (height - drawHeight) / 2;
-
-  // 줌아웃 시 생기는 여백은 어두운 배경으로 채운다.
+  // 여백은 프레임의 바탕색으로 채우고, 전체 카메라 화각을 중앙에 배치한다.
   ctx.fillStyle = '#21070d';
   ctx.fillRect(0, 0, width, height);
-
-  // 좌우 반전 셀카 + 화면 줌 배율 적용
   ctx.save();
-  ctx.translate(width, 0);
-  ctx.scale(-1, 1);
-  ctx.drawImage(video, drawX, drawY, drawWidth, drawHeight);
+  ctx.translate(width / 2 + (panX / 100) * width, height / 2 + (panY / 100) * height);
+  ctx.scale(-cameraZoom, cameraZoom);
+  ctx.drawImage(video, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
   ctx.restore();
 
   // 프레임을 사진 전체 크기에 맞춰 합성
@@ -1022,9 +1135,10 @@ document.getElementById('back-frames').addEventListener('click', () => {
 
 // CLEANUP
 
-window.addEventListener('pagehide', stopCamera);
+window.addEventListener('pagehide', () => { stopCamera(); stopARCamera(); });
 
 </script>
 
 </body>
 </html>
+```
