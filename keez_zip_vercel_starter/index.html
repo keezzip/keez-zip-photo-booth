@@ -499,7 +499,7 @@ footer {
 
 /* LIVE AR FACE TRACKING */
 #ar-screen .ar-layout { display:flex; flex-direction:column; align-items:center; gap:14px; }
-#ar-stage { width:min(100%,440px); aspect-ratio:11/17; position:relative; overflow:hidden; margin:0 auto; background:#21070d; }
+#ar-stage { width:min(96vw,900px); aspect-ratio:16/9; position:relative; overflow:hidden; margin:0 auto; background:#21070d; }
 #ar-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover !important; transform:scaleX(-1); }
 #ar-live-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; transform:scaleX(-1); }
 .ar-filter.active { background:var(--cream); color:var(--wine); border-color:var(--gold); }
@@ -507,6 +507,9 @@ footer {
 @media (orientation:landscape) and (min-width:761px) {
   .camera-stage { width:min(100%,440px); }
   .camera-layout { grid-template-columns:minmax(0,440px) minmax(210px,250px); }
+}
+@media (orientation:portrait) {
+  #ar-stage { width:min(96vw,560px); }
 }
 
 /* PORTRAIT HOME LAYOUT: keep artwork and entry buttons separated */
@@ -758,7 +761,7 @@ footer {
   <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px auto">
     <button class="camera-button secondary ar-filter" data-filter="santa_beard">SANTA BEARD</button>
     <button class="camera-button secondary ar-filter" data-filter="santa_frame">SANTA</button>
-    <button class="camera-button secondary ar-filter" data-filter="rudolph">RUDOLPH</button>
+    <button class="camera-button secondary ar-filter" data-filter="rudolph">RUDOLPH + SANTA (2P)</button>
     <button class="camera-button secondary ar-filter" data-filter="tree_cartoon">TREE</button>
     <button class="camera-button secondary ar-filter" data-filter="tree_real">LIGHT TREE</button>
     <button class="camera-button secondary ar-filter" data-filter="none">OFF</button>
@@ -904,34 +907,36 @@ function drawFaceDecoration(ctx, landmarks, w, h, filter) {
   const faceW = Math.hypot(right.x-left.x, right.y-left.y);
   const faceH = Math.hypot(chin.x-forehead.x, chin.y-forehead.y);
   const cx = (left.x+right.x)/2;
-  // Each supplied PNG/WebP is a transparent face-frame. The normalized
-  // opening rectangle maps to the tracked forehead/chin/cheek bounds.
+
+  // Bounds are measured from the actual transparent openings in each supplied image.
+  // santa_beard intentionally frames the upper face only; the beard covers the lower face.
   const specs = {
-    // hole: left, top, right, bottom in the original transparent artwork
-    santa_beard: {hole:[.355,.315,.645,.555], topPad:.03},
-    santa_frame: {hole:[.275,.405,.785,.665], topPad:0},
-    rudolph: {hole:[.235,.405,.765,.865], topPad:0},
-    tree_cartoon: {hole:[.325,.245,.675,.535], topPad:0},
-    tree_real: {hole:[.365,.245,.635,.525], topPad:0}
+    santa_beard: {hole:[.348,.309,.646,.508], faceTop:0, faceBottom:.43},
+    santa_frame: {hole:[.271,.370,.791,.624], faceTop:0, faceBottom:1},
+    rudolph: {hole:[.231,.466,.772,.876], faceTop:0, faceBottom:1},
+    tree_cartoon: {hole:[.331,.240,.691,.500], faceTop:0, faceBottom:1},
+    tree_real: {hole:[.386,.244,.623,.453], faceTop:0, faceBottom:1}
   };
   const spec=specs[filter], img=arAssets[filter];
   if (!spec || !img || !img.complete || !img.naturalWidth) return;
+
   const [hl,ht,hr,hb]=spec.hole;
   const holeW=hr-hl, holeH=hb-ht;
-  const drawW=faceW/holeW, drawH=faceH/holeH;
+  const targetTop=forehead.y + faceH*spec.faceTop;
+  const targetBottom=forehead.y + faceH*spec.faceBottom;
+  const targetH=targetBottom-targetTop;
+  const drawW=faceW/holeW, drawH=targetH/holeH;
   const angle=Math.atan2(right.y-left.y,right.x-left.x);
+
   ctx.save();
-  ctx.translate(cx, (forehead.y+chin.y)/2);
+  ctx.translate(cx, (targetTop+targetBottom)/2);
   ctx.rotate(angle);
-  const centerY=(forehead.y+chin.y)/2;
-  const localTop=forehead.y-centerY;
-  const localLeft=-faceW/2;
-  const dx=localLeft-hl*drawW;
+  const localTop=targetTop-(targetTop+targetBottom)/2;
+  const dx=-faceW/2-hl*drawW;
   const dy=localTop-ht*drawH;
   ctx.drawImage(img,dx,dy,drawW,drawH);
   ctx.restore();
 }
-
 function renderARFrame() {
   if (!arStream || arVideo.readyState < 2) { arAnimationId=requestAnimationFrame(renderARFrame); return; }
   const vw=arVideo.videoWidth, vh=arVideo.videoHeight;
@@ -945,11 +950,22 @@ function renderARFrame() {
       const result=faceLandmarker.detectForVideo(arVideo, performance.now());
       // Map model coordinates through the exact same cover-crop used by the video.
       const scale=Math.max(w/vw,h/vh), offsetX=(w-vw*scale)/2, offsetY=(h-vh*scale)/2;
-      for (const face of (result.faceLandmarks || [])) {
+      const detectedFaces = (result.faceLandmarks || []).map(face => {
         const mapped=face.map(p=>({x:(p.x*vw*scale+offsetX)/w,y:(p.y*vh*scale+offsetY)/h,z:p.z}));
-        drawFaceDecoration(arLiveCtx,mapped,w,h,arFilter);
+        const centerX=(mapped[234].x+mapped[454].x)/2;
+        return {mapped, centerX};
+      }).sort((a,b)=>a.centerX-b.centerX);
+
+      if (arFilter === 'rudolph' && detectedFaces.length >= 2) {
+        drawFaceDecoration(arLiveCtx,detectedFaces[0].mapped,w,h,'rudolph');
+        drawFaceDecoration(arLiveCtx,detectedFaces[1].mapped,w,h,'santa_frame');
+        arStatus.textContent = '2명 인식 중 · 왼쪽 루돌프 / 오른쪽 산타';
+      } else {
+        for (const face of detectedFaces) {
+          drawFaceDecoration(arLiveCtx,face.mapped,w,h,arFilter);
+        }
+        arStatus.textContent = detectedFaces.length ? `${detectedFaces.length}명 얼굴 인식 중 · ${arFilter.toUpperCase()}` : '얼굴을 카메라 안에 맞춰주세요.';
       }
-      arStatus.textContent = result.faceLandmarks?.length ? `${result.faceLandmarks.length}명 얼굴 인식 중 · ${arFilter.toUpperCase()}` : '얼굴을 카메라 안에 맞춰주세요.';
     } catch(e) { console.warn('AR frame error',e); }
   }
   arAnimationId=requestAnimationFrame(renderARFrame);
@@ -959,7 +975,7 @@ async function startARCamera() {
   stopARCamera();
   arStatus.textContent='전면카메라를 연결하고 있어요...';
   try {
-    arStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720}}});
+    arStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720},aspectRatio:{ideal:16/9}}});
     arVideo.srcObject=arStream;
     await arVideo.play();
     arLiveCanvas.width=arVideo.videoWidth; arLiveCanvas.height=arVideo.videoHeight;
@@ -990,10 +1006,16 @@ document.querySelectorAll('.ar-filter').forEach(button=>button.addEventListener(
 }));
 document.getElementById('ar-capture').addEventListener('click',()=>{
   if(!arStream||!arVideo.videoWidth){arStatus.textContent='카메라가 아직 준비되지 않았어요.';return;}
-  const out=document.createElement('canvas'); out.width=arVideo.videoWidth; out.height=arVideo.videoHeight;
+  const out=document.createElement('canvas'); out.width=1280; out.height=720;
   const c=out.getContext('2d');
-  c.save(); c.translate(out.width,0); c.scale(-1,1); c.drawImage(arVideo,0,0,out.width,out.height); c.restore();
-  c.save(); c.translate(out.width,0); c.scale(-1,1); c.drawImage(arLiveCanvas,0,0,out.width,out.height); c.restore();
+  const vw=arVideo.videoWidth, vh=arVideo.videoHeight;
+  const scale=Math.max(out.width/vw,out.height/vh);
+  const dw=vw*scale, dh=vh*scale;
+  const dx=(out.width-dw)/2, dy=(out.height-dh)/2;
+  c.save(); c.translate(out.width,0); c.scale(-1,1);
+  c.drawImage(arVideo,dx,dy,dw,dh); c.restore();
+  c.save(); c.translate(out.width,0); c.scale(-1,1);
+  c.drawImage(arLiveCanvas,0,0,out.width,out.height); c.restore();
   out.toBlob(blob=>{
     if(!blob){arStatus.textContent='사진을 저장하지 못했어요.';return;}
     const url=URL.createObjectURL(blob), a=document.createElement('a');
