@@ -355,6 +355,8 @@ footer {
 #camera-video {
   position:absolute;
   inset:0;
+  z-index:1;
+  display:block;
   width:100%;
   height:100%;
   object-fit:contain;
@@ -362,9 +364,20 @@ footer {
   transform-origin:center center;
 }
 
-#photo-canvas { display:none; }
-#ar-canvas { display:block; }
+/* Keep the complete original frame fitted to the card stage and ABOVE the live camera. */
+#frame-overlay {
+  position:absolute;
+  inset:0;
+  z-index:2;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:fill;
+  pointer-events:none;
+}
 
+#ar-canvas { display:block; z-index:3; }
+#countdown-overlay { z-index:5; }
 
 #captured-photo {
   display:none;
@@ -374,6 +387,7 @@ footer {
   height:100%;
   object-fit:contain;
   background:#21070d;
+  z-index:4;
 }
 
 .zoom-controls {
