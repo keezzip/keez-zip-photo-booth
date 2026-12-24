@@ -755,10 +755,6 @@ const arCanvas = document.getElementById('ar-canvas');
 const arCtx = arCanvas.getContext('2d');
 let activeMode = 'card';
 let activeFilter = 'santa';
-let faceLandmarker = null;
-let arRunning = false;
-let lastVideoTime = -1;
-let faceLoopHandle = null;
 let panX = 0, panY = 0;
 
 const video = document.getElementById('camera-video');
